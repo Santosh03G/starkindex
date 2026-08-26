@@ -29,6 +29,31 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "StarkIndex",
   description: "Manga & Neo-Brutalist bookmark catalog for sites, skills, workflows, and repos.",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/favicon.png",
+  },
+  openGraph: {
+    title: "StarkIndex",
+    description: "A premium manga-themed developer catalog for tracking sites, skills, workflows, and repos.",
+    url: "https://starkindex.vercel.app",
+    siteName: "StarkIndex",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1024,
+        height: 1024,
+        alt: "StarkIndex — Manga Dossier Catalog",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "StarkIndex",
+    description: "A premium manga-themed developer catalog for tracking sites, skills, workflows, and repos.",
+    images: ["/og-image.png"],
+  },
 };
 
 export default function RootLayout({
