@@ -44,7 +44,7 @@ export default function ImportPage() {
   const [type, setType] = useState<ItemType>('site');
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
-  const [category, setCategory] = useState<Category>('Development');
+  const [category, setCategory] = useState<Category>('Web & Core Dev');
   const [tagsInput, setTagsInput] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
 
@@ -286,7 +286,7 @@ export default function ImportPage() {
               type: autoType,
               title: scrapeData.title || task.url,
               summary: scrapeData.description || null,
-              category: 'Development',
+              category: 'Web & Core Dev',
               tags: [autoType.replace(' ', '')],
               source_url: task.url,
             },
@@ -387,7 +387,7 @@ export default function ImportPage() {
           .insert({
             title: data.item.title,
             type: data.item.type || 'skill',
-            category: data.item.category || 'Development',
+            category: data.item.category || 'Web & Core Dev',
             source_url: data.item.source_url || null,
           })
           .select()
