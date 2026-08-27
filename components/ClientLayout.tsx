@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import GameLoader from './GameLoader';
+import CommandMenu from './CommandMenu';
 
 interface ClickPopup {
   id: number;
@@ -91,6 +92,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <>
+      <CommandMenu />
       {loading ? (
         <GameLoader onComplete={handleComplete} />
       ) : (
