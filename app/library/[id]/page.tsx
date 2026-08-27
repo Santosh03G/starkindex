@@ -31,6 +31,10 @@ export default function ItemDetailPage() {
   const [sandboxOutput, setSandboxOutput] = useState('');
   const [sandboxActive, setSandboxActive] = useState(false);
 
+  // Workflow Manga slider states
+  const [workflowViewMode, setWorkflowViewMode] = useState<'list' | 'comic'>('list');
+  const [currentPanel, setCurrentPanel] = useState(0);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setIsAdmin(!!session);
@@ -62,6 +66,21 @@ export default function ItemDetailPage() {
       setSandboxActive(vars.size > 0);
     }
   }, [content, item]);
+
+  // Keyboard navigation for workflow comic mode
+  useEffect(() => {
+    if (workflowViewMode !== 'comic') return;
+    const handleKeys = (e: KeyboardEvent) => {
+      const steps = (content?.body as any)?.steps || [];
+      if (e.key === 'ArrowRight') {
+        setCurrentPanel((prev) => Math.min(prev + 1, steps.length - 1));
+      } else if (e.key === 'ArrowLeft') {
+        setCurrentPanel((prev) => Math.max(prev - 1, 0));
+      }
+    };
+    window.addEventListener('keydown', handleKeys);
+    return () => window.removeEventListener('keydown', handleKeys);
+  }, [workflowViewMode, content]);
 
   useEffect(() => {
     async function loadItemData() {
@@ -487,24 +506,96 @@ export default function ItemDetailPage() {
               {/* Workflow Steps payload */}
               {item.type === 'workflow' && (content.body as any).steps && (
                 <div className="flex flex-col gap-4">
-                  {(content.body as any).steps.map((step: any, index: number) => (
-                    <div
-                      key={index}
-                      className="border-2 border-comic-ink p-4 bg-comic-bg flex gap-4 relative"
-                    >
-                      <div className="font-title text-2xl text-comic-red select-none">
-                        {String(step.order).padStart(2, '0')}
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <span className="font-bold text-sm uppercase text-comic-ink">
-                          {step.title}
-                        </span>
-                        <p className="text-xs text-comic-ink/80 leading-relaxed">
-                          {step.description}
-                        </p>
-                      </div>
+                  <div className="flex justify-between items-center border-b border-comic-ink/25 pb-2">
+                    <label className="font-mono text-xs font-bold uppercase">Workflow Progression Steps</label>
+                    <div className="flex border-2 border-comic-ink bg-white p-1">
+                      <button
+                        onClick={() => setWorkflowViewMode('list')}
+                        className={`px-3 py-1 font-mono text-[10px] font-bold uppercase transition-all cursor-pointer ${
+                          workflowViewMode === 'list' ? 'bg-comic-ink text-white' : 'text-comic-ink hover:bg-comic-bg'
+                        }`}
+                      >
+                        List View
+                      </button>
+                      <button
+                        onClick={() => setWorkflowViewMode('comic')}
+                        className={`px-3 py-1 font-mono text-[10px] font-bold uppercase transition-all cursor-pointer ${
+                          workflowViewMode === 'comic' ? 'bg-comic-ink text-white' : 'text-comic-ink hover:bg-comic-bg'
+                        }`}
+                      >
+                        Comic Mode
+                      </button>
                     </div>
-                  ))}
+                  </div>
+
+                  {workflowViewMode === 'comic' ? (
+                    (() => {
+                      const steps = (content.body as any).steps || [];
+                      const activeStep = steps[currentPanel];
+                      if (!activeStep) return <p className="font-mono text-xs text-comic-ink/50">No steps defined.</p>;
+
+                      return (
+                        <div className="manga-card bg-white p-6 border-3 border-comic-ink relative overflow-hidden flex flex-col justify-between min-h-[300px] shadow-[4px_4px_0px_var(--comic-ink)] animate-manga-slam">
+                          <div className="absolute right-4 top-4 font-mono text-xs font-bold bg-comic-bg border-2 border-comic-ink px-2 py-0.5">
+                            PANEL {String(currentPanel + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}
+                          </div>
+                          
+                          <div className="flex-1 flex flex-col justify-center gap-3 pr-20 my-4">
+                            <span className="font-header text-5xl text-comic-red select-none">
+                              {String(activeStep.order).padStart(2, '0')}
+                            </span>
+                            <h3 className="font-title text-xl uppercase tracking-wider text-comic-ink">
+                              {activeStep.title}
+                            </h3>
+                            <p className="text-sm text-comic-ink/80 leading-relaxed font-medium">
+                              {activeStep.description}
+                            </p>
+                          </div>
+
+                          <div className="flex justify-between items-center border-t border-comic-ink/20 pt-4">
+                            <button
+                              disabled={currentPanel === 0}
+                              onClick={() => setCurrentPanel((prev) => Math.max(prev - 1, 0))}
+                              className="manga-chip active disabled:opacity-40 disabled:pointer-events-none text-xs font-mono font-bold uppercase cursor-pointer"
+                            >
+                              ← Prev Panel
+                            </button>
+                            <span className="font-mono text-[9px] font-bold text-comic-ink/40 uppercase">
+                              Arrow keys support enabled
+                            </span>
+                            <button
+                              disabled={currentPanel === steps.length - 1}
+                              onClick={() => setCurrentPanel((prev) => Math.min(prev + 1, steps.length - 1))}
+                              className="manga-chip active disabled:opacity-40 disabled:pointer-events-none text-xs font-mono font-bold uppercase cursor-pointer"
+                            >
+                              Next Panel →
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="flex flex-col gap-4">
+                      {(content.body as any).steps.map((step: any, index: number) => (
+                        <div
+                          key={index}
+                          className="border-2 border-comic-ink p-4 bg-comic-bg flex gap-4 relative"
+                        >
+                          <div className="font-title text-2xl text-comic-red select-none">
+                            {String(step.order).padStart(2, '0')}
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="font-bold text-sm uppercase text-comic-ink">
+                              {step.title}
+                            </span>
+                            <p className="text-xs text-comic-ink/80 leading-relaxed">
+                              {step.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
