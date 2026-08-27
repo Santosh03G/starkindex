@@ -25,6 +25,7 @@ export default function LibraryPage() {
   const [selectedTag, setSelectedTag] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false); // Command palette open state
+  const [viewMode, setViewMode] = useState<'grid' | 'deck'>('grid');
 
   // Load items from Supabase
   useEffect(() => {
@@ -122,55 +123,77 @@ export default function LibraryPage() {
       {/* Filter panel */}
       <div className="manga-card p-5 bg-white flex flex-col gap-4 relative">
         <div className="absolute right-0 top-0 w-24 h-24 manga-screentone opacity-5 pointer-events-none" />
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase">
-            <SlidersHorizontal className="w-4 h-4" /> Filters
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase">
+              <SlidersHorizontal className="w-4 h-4" /> Filters
+            </div>
 
-          {/* Type Filter */}
-          <div className="flex gap-1.5 flex-wrap">
-            <button
-              onClick={() => setSelectedType('all')}
-              className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
-                selectedType === 'all' ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
-              }`}
-            >
-              All Types
-            </button>
-            {ITEM_TYPES.map((type) => (
+            {/* Type Filter */}
+            <div className="flex gap-1.5 flex-wrap">
               <button
-                key={type}
-                onClick={() => setSelectedType(type)}
+                onClick={() => setSelectedType('all')}
                 className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
-                  selectedType === type ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
+                  selectedType === 'all' ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
                 }`}
               >
-                {type}
+                All Types
               </button>
-            ))}
-          </div>
+              {ITEM_TYPES.map((type) => (
+                <button
+                  key={type}
+                  onClick={() => setSelectedType(type)}
+                  className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                    selectedType === type ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
+                  }`}
+                >
+                  {type}
+                </button>
+              ))}
+            </div>
 
-          {/* Category Filter */}
-          <div className="flex gap-1.5 flex-wrap">
-            <button
-              onClick={() => setSelectedCategory('all')}
-              className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
-                selectedCategory === 'all' ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
-              }`}
-            >
-              All Categories
-            </button>
-            {CATEGORIES.map((cat) => (
+            {/* Category Filter */}
+            <div className="flex gap-1.5 flex-wrap">
               <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => setSelectedCategory('all')}
                 className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
-                  selectedCategory === cat ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
+                  selectedCategory === 'all' ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
                 }`}
               >
-                {cat}
+                All Categories
               </button>
-            ))}
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3 py-1 border-2 border-comic-ink font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                    selectedCategory === cat ? 'bg-comic-ink text-comic-surface' : 'bg-white hover:bg-comic-bg'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Layout View Mode Switcher */}
+          <div className="flex border-2 border-comic-ink bg-white p-1">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`px-3 py-1 font-mono text-[10px] font-bold uppercase transition-all cursor-pointer ${
+                viewMode === 'grid' ? 'bg-comic-ink text-white' : 'text-comic-ink hover:bg-comic-bg'
+              }`}
+            >
+              Grid View
+            </button>
+            <button
+              onClick={() => setViewMode('deck')}
+              className={`px-3 py-1 font-mono text-[10px] font-bold uppercase transition-all cursor-pointer ${
+                viewMode === 'deck' ? 'bg-comic-ink text-white' : 'text-comic-ink hover:bg-comic-bg'
+              }`}
+            >
+              Card Deck View
+            </button>
           </div>
         </div>
 
@@ -240,6 +263,55 @@ export default function LibraryPage() {
           <p className="font-mono text-sm font-bold uppercase text-comic-ink/60">
             No items match the current criteria.
           </p>
+        </div>
+      ) : viewMode === 'deck' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+          {filteredItems.map((item) => (
+            <div key={item.id} className="group [perspective:1000px] w-full h-[280px]">
+              <div className="relative w-full h-full transition-transform duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
+                {/* Card Front */}
+                <div className="absolute inset-0 bg-white border-3 border-comic-ink p-4 flex flex-col justify-between shadow-[4px_4px_0px_var(--comic-ink)] [backface-visibility:hidden]">
+                  <div>
+                    <span className="font-mono text-[9px] font-bold uppercase text-comic-ink/50">{item.category}</span>
+                    <h3 className="font-title text-xl uppercase tracking-wider text-comic-ink mt-1 truncate">{item.title}</h3>
+                  </div>
+                  <div className="flex-1 flex items-center justify-center my-2 bg-comic-bg/50 border border-comic-ink/10 relative overflow-hidden">
+                    <div className="absolute inset-0 manga-screentone opacity-10" />
+                    <span className="font-header text-5xl opacity-20 uppercase select-none">{item.type}</span>
+                  </div>
+                  <span className="font-mono text-[9px] font-bold text-comic-red uppercase tracking-widest text-center mt-2 border-t border-dashed border-comic-ink/20 pt-2">
+                    Hover to unlock Jutsu Specs
+                  </span>
+                </div>
+
+                {/* Card Back */}
+                <div className="absolute inset-0 bg-comic-bg border-3 border-comic-ink p-4 flex flex-col justify-between shadow-[4px_4px_0px_var(--comic-ink)] [transform:rotateY(180deg)] [backface-visibility:hidden] overflow-hidden">
+                  <div className="absolute right-2 top-2 rotate-12 opacity-10 pointer-events-none select-none scale-75">
+                    <div className="manga-stamp">JUTSU SPEC</div>
+                  </div>
+                  <div className="z-10 flex flex-col gap-1.5 h-full justify-between">
+                    <div>
+                      <h4 className="font-mono text-[10px] font-bold uppercase text-comic-red border-b border-comic-ink/20 pb-1 mb-1">
+                        Description Specs
+                      </h4>
+                      <p className="text-xs leading-normal font-medium line-clamp-4 text-comic-ink">
+                        {(item as any).description || item.summary || 'No description specs registered.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-dashed border-comic-ink/20 pt-2">
+                      <span className="font-mono text-[9px] font-bold text-comic-ink/60 uppercase">Type: {item.type}</span>
+                      <Link
+                        href={`/library/${item.id}`}
+                        className="font-mono text-[10px] font-bold uppercase text-comic-red hover:underline"
+                      >
+                        View full Vol →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
