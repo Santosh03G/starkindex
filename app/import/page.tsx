@@ -403,7 +403,11 @@ export default function ImportPage() {
             body: data.content,
           });
 
-        if (contentErr) throw contentErr;
+        if (contentErr) {
+          // Delete the item if content insert fails to avoid orphaned records:
+          await supabase.from('items').delete().eq('id', itemData.id);
+          throw contentErr;
+        }
 
         setImportFileSuccess(`Jutsu Scroll "${data.item.title}" successfully imported into StarkIndex database!`);
         setImportFileError('');

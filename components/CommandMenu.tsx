@@ -10,7 +10,7 @@ import { Search, Sparkles, Moon, Monitor } from 'lucide-react';
 export default function CommandMenu() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<Pick<Item, 'id' | 'title' | 'type'>[]>([]);
   const [query, setQuery] = useState('');
   const router = useRouter();
 
@@ -29,8 +29,8 @@ export default function CommandMenu() {
     if (!open) return;
     async function fetchItems() {
       setLoading(true);
-      const { data } = await supabase.from('items').select('*');
-      setItems(data || []);
+      const { data } = await supabase.from('items').select('id, title, type');
+      setItems((data as Pick<Item, 'id' | 'title' | 'type'>[]) || []);
       setLoading(false);
     }
     fetchItems();
