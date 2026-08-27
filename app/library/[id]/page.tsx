@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
-import { Loader2, ArrowLeft, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles } from 'lucide-react';
+import { Loader2, ArrowLeft, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -211,6 +211,30 @@ export default function ItemDetailPage() {
     setSandboxOutput(result);
   };
 
+  const handleExportScroll = () => {
+    if (!item || !content) return;
+    const scrollData = {
+      type: 'jutsu_scroll',
+      version: '1.0',
+      item: {
+        title: item.title,
+        type: item.type,
+        category: item.category,
+        source_url: item.source_url,
+      },
+      content: content.body,
+    };
+    const jsonBlob = new Blob([JSON.stringify(scrollData, null, 2)], { type: 'application/json' });
+    const downloadUrl = URL.createObjectURL(jsonBlob);
+    const anchor = document.createElement('a');
+    anchor.href = downloadUrl;
+    anchor.download = `jutsu_scroll_${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(downloadUrl);
+  };
+
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh]">
@@ -403,13 +427,22 @@ export default function ItemDetailPage() {
                   <div className="flex flex-col gap-2">
                     <div className="flex justify-between items-center">
                       <label className="font-mono text-xs font-bold uppercase">Prompt Instructions</label>
-                      <button
-                        onClick={() => handleCopyInstructions((content.body as any).instructions)}
-                        className="font-mono text-xs font-bold uppercase text-comic-red hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        {copied ? 'Copied' : 'Copy'}
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={handleExportScroll}
+                          className="font-mono text-xs font-bold uppercase text-comic-ink hover:text-comic-red flex items-center gap-1 cursor-pointer transition-colors"
+                          title="Export Jutsu Scroll JSON"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Export Scroll (.json)
+                        </button>
+                        <button
+                          onClick={() => handleCopyInstructions((content.body as any).instructions)}
+                          className="font-mono text-xs font-bold uppercase text-comic-red hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copied ? 'Copied' : 'Copy'}
+                        </button>
+                      </div>
                     </div>
                     <pre className="bg-comic-ink text-white p-4 font-mono text-xs overflow-x-auto border-3 border-comic-ink max-h-72 whitespace-pre-wrap select-all">
                       {(content.body as any).instructions}
@@ -432,6 +465,12 @@ export default function ItemDetailPage() {
                         <label className="font-title text-base uppercase text-comic-ink flex items-center gap-1.5">
                           <Sparkles className="w-4 h-4 text-comic-red" /> Jutsu Playground (Sandbox)
                         </label>
+                        <button
+                          onClick={handleExportScroll}
+                          className="manga-chip active flex items-center gap-1.5 text-xs font-mono font-bold uppercase cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" /> <span>Export Scroll</span>
+                        </button>
                       </div>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-comic-bg p-4 border-2 border-comic-ink">

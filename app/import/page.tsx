@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { CATEGORIES, ITEM_TYPES, ItemType, Category } from '@/config/taxonomy';
-import { Loader2, Plus, Sparkles, Link as LinkIcon, FileText, FileSpreadsheet, Play, CheckCircle2, AlertOctagon } from 'lucide-react';
+import { Loader2, Plus, Sparkles, Link as LinkIcon, FileText, FileSpreadsheet, Play, CheckCircle2, AlertOctagon, Scroll, Upload, ArrowRight } from 'lucide-react';
 
 interface BulkTask {
   id: string;
@@ -16,10 +17,14 @@ interface BulkTask {
 
 export default function ImportPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'scrape' | 'manual' | 'bulk'>('scrape');
+  const [activeTab, setActiveTab] = useState<'scrape' | 'manual' | 'bulk' | 'scroll'>('scrape');
   const [loading, setLoading] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [scrapeError, setScrapeError] = useState('');
+  const [importFileError, setImportFileError] = useState('');
+  const [importFileSuccess, setImportFileSuccess] = useState('');
+  const [importedItemId, setImportedItemId] = useState<string | null>(null);
+  const [importingFile, setImportingFile] = useState(false);
 
   // Validate admin auth on mount
   useEffect(() => {
@@ -355,6 +360,69 @@ export default function ImportPage() {
     }
   };
 
+  const handleImportScrollFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setImportFileError('');
+    setImportFileSuccess('');
+    setImportedItemId(null);
+    setImportingFile(true);
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const data = JSON.parse(evt.target?.result as string);
+        if (data.type !== 'jutsu_scroll') {
+          throw new Error('Invalid schema: file is not a valid StarkIndex Jutsu Scroll.');
+        }
+
+        if (!data.item || !data.item.title || !data.content) {
+          throw new Error('Invalid Jutsu Scroll structure: missing required item or content payload.');
+        }
+        
+        // Save item to database
+        const { data: itemData, error: itemErr } = await supabase
+          .from('items')
+          .insert({
+            title: data.item.title,
+            type: data.item.type || 'skill',
+            category: data.item.category || 'Development',
+            source_url: data.item.source_url || null,
+          })
+          .select()
+          .single();
+        
+        if (itemErr) throw itemErr;
+
+        // Save item content
+        const { error: contentErr } = await supabase
+          .from('item_content')
+          .insert({
+            item_id: itemData.id,
+            body: data.content,
+          });
+
+        if (contentErr) throw contentErr;
+
+        setImportFileSuccess(`Jutsu Scroll "${data.item.title}" successfully imported into StarkIndex database!`);
+        setImportFileError('');
+        setImportedItemId(itemData.id);
+      } catch (err: any) {
+        setImportFileError(err.message || 'Failed to parse JSON file.');
+        setImportFileSuccess('');
+      } finally {
+        setImportingFile(false);
+        e.target.value = '';
+      }
+    };
+    reader.onerror = () => {
+      setImportFileError('Failed to read the selected file.');
+      setImportingFile(false);
+    };
+    reader.readAsText(file);
+  };
+
   if (checkingAuth) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[50vh]">
@@ -376,7 +444,7 @@ export default function ImportPage() {
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex gap-4 border-b-3 border-comic-ink pb-1">
+      <div className="flex flex-wrap gap-4 border-b-3 border-comic-ink pb-1">
         <button
           onClick={() => { if (!bulkRunning) setActiveTab('scrape'); }}
           className={`manga-chip cursor-pointer text-sm font-semibold transition-all ${
@@ -400,6 +468,14 @@ export default function ImportPage() {
           }`}
         >
           <span>Bulk URL Paste</span>
+        </button>
+        <button
+          onClick={() => { if (!bulkRunning) setActiveTab('scroll'); }}
+          className={`manga-chip cursor-pointer text-sm font-semibold transition-all ${
+            activeTab === 'scroll' ? 'active' : ''
+          } ${bulkRunning ? 'opacity-50 pointer-events-none' : ''}`}
+        >
+          <span>Jutsu Scroll Import</span>
         </button>
       </div>
 
@@ -823,6 +899,83 @@ export default function ImportPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Jutsu Scroll Import Tab View */}
+      {activeTab === 'scroll' && (
+        <div className="manga-card p-6 md:p-8 bg-white flex flex-col gap-6 relative overflow-hidden animate-manga-slam shadow-[4px_4px_0px_var(--comic-ink)]">
+          <div className="absolute right-0 top-0 w-28 h-28 manga-screentone opacity-15 pointer-events-none" />
+          
+          <div className="flex justify-between items-center border-b-2 border-comic-ink pb-4 z-10">
+            <h2 className="font-title text-xl uppercase tracking-wider text-comic-ink flex items-center gap-2">
+              <Scroll className="w-5 h-5 text-comic-red" /> Jutsu Scroll Import
+            </h2>
+            <span className="font-mono text-[10px] uppercase font-bold border border-comic-ink bg-comic-bg px-2 py-0.5 shadow-[1px_1px_0px_#111111]">
+              JSON SPEC v1.0
+            </span>
+          </div>
+
+          <p className="text-sm text-comic-ink/80 leading-relaxed font-medium z-10">
+            Import a serialized Jutsu Scroll JSON file to instantly reconstruct prompt templates, target LLM models, and skill variables into your StarkIndex catalog.
+          </p>
+
+          {/* File Picker Zone */}
+          <div className="border-3 border-dashed border-comic-ink bg-comic-bg p-8 flex flex-col items-center justify-center gap-4 text-center relative group hover:bg-white transition-all cursor-pointer">
+            <input
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportScrollFile}
+              disabled={importingFile}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed z-20"
+            />
+            
+            <div className="w-16 h-16 rounded-none bg-white border-2 border-comic-ink shadow-neo-sm flex items-center justify-center group-hover:scale-105 group-hover:bg-comic-red group-hover:text-white transition-all">
+              {importingFile ? (
+                <Loader2 className="w-8 h-8 animate-spin" />
+              ) : (
+                <Upload className="w-8 h-8" />
+              )}
+            </div>
+
+            <div className="flex flex-col gap-1 z-10">
+              <span className="font-title text-base uppercase text-comic-ink tracking-wide">
+                {importingFile ? 'Unrolling Scroll Data...' : 'Choose a Jutsu Scroll (.json) or Drag & Drop'}
+              </span>
+              <span className="font-mono text-xs text-comic-ink/60 uppercase font-bold">
+                Supported format: StarkIndex Jutsu Scroll Schema v1.0 (*.json)
+              </span>
+            </div>
+
+            <span className="manga-chip active text-xs font-mono font-bold uppercase pointer-events-none mt-2">
+              <span>Select JSON File</span>
+            </span>
+          </div>
+
+          {/* Feedback states */}
+          {importFileSuccess && (
+            <div className="border-2 border-comic-ink bg-green-100 p-4 font-mono text-xs font-bold text-green-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-[2px_2px_0px_var(--comic-ink)]">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-green-700 flex-shrink-0" />
+                <span>{importFileSuccess}</span>
+              </div>
+              {importedItemId && (
+                <Link
+                  href={`/library/${importedItemId}`}
+                  className="manga-chip active !text-xs !py-1 !px-3 uppercase flex items-center gap-1 flex-shrink-0"
+                >
+                  <span>View Scroll</span> <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
+            </div>
+          )}
+
+          {importFileError && (
+            <div className="border-2 border-comic-ink bg-comic-red text-white p-4 font-mono text-xs font-bold flex items-center gap-2 shadow-[2px_2px_0px_var(--comic-ink)]">
+              <AlertOctagon className="w-5 h-5 flex-shrink-0" />
+              <span>ERROR: {importFileError}</span>
             </div>
           )}
         </div>
