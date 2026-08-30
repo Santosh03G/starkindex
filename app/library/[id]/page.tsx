@@ -31,6 +31,13 @@ export default function ItemDetailPage() {
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [compiledPrompt, setCompiledPrompt] = useState('');
 
+  // Admin Direct Node Creation states
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newSummary, setNewSummary] = useState('');
+  const [newPromptText, setNewPromptText] = useState('');
+  const [creatingChild, setCreatingChild] = useState(false);
+
   useEffect(() => {
     if (!activeNode?.body) {
       setVariables({});
@@ -50,6 +57,67 @@ export default function ItemDetailPage() {
   const handleCompile = () => {
     const promptText = (activeNode?.body as any)?.instructions || '';
     setCompiledPrompt(compilePromptTemplate(promptText, variables));
+  };
+
+  const handleCreateChildNode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle || !newPromptText || !item) return;
+
+    try {
+      setCreatingChild(true);
+      // 1. Insert new prompt item
+      const { data: itemData, error: itemErr } = await supabase
+        .from('items')
+        .insert({
+          title: newTitle,
+          type: 'skill',
+          category: 'Prompts',
+          summary: newSummary || null,
+        })
+        .select('id')
+        .single();
+
+      if (itemErr) throw itemErr;
+
+      // 2. Insert content body
+      const { error: contentErr } = await supabase
+        .from('item_content')
+        .insert({
+          item_id: itemData.id,
+          body: {
+            instructions: newPromptText,
+            model_target: 'Universal',
+          },
+        });
+
+      if (contentErr) {
+        // rollback item
+        await supabase.from('items').delete().eq('id', itemData.id);
+        throw contentErr;
+      }
+
+      // 3. Establish relationship link in item_links
+      const { error: linkErr } = await supabase
+        .from('item_links')
+        .insert({
+          from_item_id: item.id,
+          to_item_id: itemData.id,
+          relationship: 'uses',
+        });
+
+      if (linkErr) throw linkErr;
+
+      // 4. Reset state and refresh visualizer tree
+      setNewTitle('');
+      setNewSummary('');
+      setNewPromptText('');
+      setShowAddForm(false);
+      await fetchPromptTree(item.id);
+    } catch (err) {
+      console.error('Error creating child prompt block:', err);
+    } finally {
+      setCreatingChild(false);
+    }
   };
 
 
@@ -853,6 +921,102 @@ export default function ItemDetailPage() {
                       </div>
                     ))
                   )}
+
+                  {/* Admin Direct Node Creation */}
+                  {isAdmin && (
+                    <div className="w-48 md:w-52">
+                      {!showAddForm ? (
+                        <button
+                          type="button"
+                          onClick={() => setShowAddForm(true)}
+                          className="w-full border-2 border-dashed border-comic-red bg-white hover:bg-comic-bg text-comic-red font-mono text-xs font-bold uppercase p-3 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-neo-sm"
+                        >
+                          <Plus className="w-4 h-4" /> [+] ADD BUILDING BLOCK
+                        </button>
+                      ) : (
+                        <form
+                          onSubmit={handleCreateChildNode}
+                          className="border-2 border-dashed border-comic-red bg-white p-4 flex flex-col gap-3 shadow-neo-sm w-full"
+                        >
+                          <div className="flex justify-between items-center border-b border-comic-ink/20 pb-1">
+                            <span className="font-mono text-[9px] font-bold text-comic-red uppercase">
+                              Add Building Block
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAddForm(false);
+                                setNewTitle('');
+                                setNewSummary('');
+                                setNewPromptText('');
+                              }}
+                              className="font-mono text-xs font-bold text-comic-ink/50 hover:text-comic-red cursor-pointer"
+                            >
+                              ✕
+                            </button>
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="font-mono text-[9px] font-bold uppercase text-comic-ink">Title</label>
+                            <input
+                              type="text"
+                              value={newTitle}
+                              onChange={(e) => setNewTitle(e.target.value)}
+                              placeholder="Prompt title..."
+                              required
+                              className="border-2 border-comic-ink p-1.5 font-mono text-xs focus:outline-none bg-comic-bg/20"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="font-mono text-[9px] font-bold uppercase text-comic-ink">Summary</label>
+                            <input
+                              type="text"
+                              value={newSummary}
+                              onChange={(e) => setNewSummary(e.target.value)}
+                              placeholder="Brief summary..."
+                              className="border-2 border-comic-ink p-1.5 font-mono text-xs focus:outline-none bg-comic-bg/20"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1">
+                            <label className="font-mono text-[9px] font-bold uppercase text-comic-ink">Instructions</label>
+                            <textarea
+                              value={newPromptText}
+                              onChange={(e) => setNewPromptText(e.target.value)}
+                              placeholder="Instructions (e.g. {{variable}})..."
+                              required
+                              rows={3}
+                              className="border-2 border-comic-ink p-1.5 font-mono text-xs focus:outline-none bg-comic-bg/20 resize-none"
+                            />
+                          </div>
+
+                          <div className="flex justify-end gap-2 pt-1 border-t border-comic-ink/10">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAddForm(false);
+                                setNewTitle('');
+                                setNewSummary('');
+                                setNewPromptText('');
+                              }}
+                              className="px-2 py-1 font-mono text-[10px] font-bold uppercase border-2 border-comic-ink bg-white text-comic-ink hover:bg-comic-bg cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={creatingChild || !newTitle || !newPromptText}
+                              className="px-2 py-1 font-mono text-[10px] font-bold uppercase border-2 border-comic-ink bg-comic-red text-white hover:opacity-90 cursor-pointer shadow-neo-sm disabled:opacity-50 disabled:pointer-events-none"
+                            >
+                              {creatingChild ? 'Creating...' : 'Create'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  )}
+
                 </div>
               </div>
             </div>

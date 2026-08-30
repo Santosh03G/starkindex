@@ -80,3 +80,74 @@ export function compilePromptTemplate(
   return result;
 }
 
+export interface CreateChildPromptParams {
+  parentId: string;
+  title: string;
+  summary?: string;
+  promptText: string;
+  modelTarget?: string;
+}
+
+/**
+ * Inserts a child prompt item, content body, and parent-child link with rollback handling.
+ */
+export async function createChildPromptNode(
+  supabaseClient: any,
+  params: CreateChildPromptParams
+) {
+  const { parentId, title, summary, promptText, modelTarget = 'Universal' } = params;
+  if (!parentId || !title || !promptText) {
+    throw new Error('Missing required fields for child prompt creation');
+  }
+
+  // 1. Insert new prompt item
+  const { data: itemData, error: itemErr } = await supabaseClient
+    .from('items')
+    .insert({
+      title,
+      type: 'skill',
+      category: 'Prompts',
+      summary: summary || null,
+    })
+    .select('id')
+    .single();
+
+  if (itemErr) throw itemErr;
+
+  // 2. Insert content body
+  const { error: contentErr } = await supabaseClient
+    .from('item_content')
+    .insert({
+      item_id: itemData.id,
+      body: {
+        instructions: promptText,
+        model_target: modelTarget,
+      },
+    });
+
+  if (contentErr) {
+    // Rollback item
+    await supabaseClient.from('items').delete().eq('id', itemData.id);
+    throw contentErr;
+  }
+
+  // 3. Establish relationship link in item_links
+  const { error: linkErr } = await supabaseClient
+    .from('item_links')
+    .insert({
+      from_item_id: parentId,
+      to_item_id: itemData.id,
+      relationship: 'uses',
+    });
+
+  if (linkErr) {
+    // Rollback content and item
+    await supabaseClient.from('item_content').delete().eq('item_id', itemData.id);
+    await supabaseClient.from('items').delete().eq('id', itemData.id);
+    throw linkErr;
+  }
+
+  return itemData;
+}
+
+
