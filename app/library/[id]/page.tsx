@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
 import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath } from '@/lib/tree-layout';
-import { Loader2, ArrowLeft, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -795,9 +795,9 @@ export default function ItemDetailPage() {
                   </div>
                 )}
 
-                {/* SVG Connecting Flow Arrow Indicator */}
+                {/* Connecting Flow Arrow Indicator */}
                 {childNodes.length > 0 && (
-                  <div className="hidden md:block font-header text-4xl text-comic-ink select-none">➔</div>
+                  <ArrowRight className="hidden md:block w-8 h-8 text-comic-ink stroke-[3] select-none shrink-0" />
                 )}
 
                 {/* Child Nodes Column */}
