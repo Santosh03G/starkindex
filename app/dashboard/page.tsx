@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { Item } from '@/lib/types';
 import { ITEM_TYPES, ItemType } from '@/config/taxonomy';
-import { Loader2, Plus, ArrowUpRight, Globe, Code, Repeat, GitFork, BookOpen, Layers, ShieldAlert } from 'lucide-react';
+import { Loader2, Plus, ArrowUpRight, Globe, Code, Repeat, GitFork, BookOpen, Layers, ShieldAlert, Terminal } from 'lucide-react';
 
 const TYPE_ICONS: Record<ItemType, any> = {
   site: Globe,
@@ -25,6 +25,7 @@ export default function DashboardPage() {
     workflowCount: 0,
     repoCount: 0,
     collectionCount: 0,
+    promptCount: 0,
   });
 
   useEffect(() => {
@@ -51,9 +52,10 @@ export default function DashboardPage() {
 
         // Calculate stats
         const siteCount = allItems.filter((i) => i.type === 'site').length;
-        const skillCount = allItems.filter((i) => i.type === 'skill').length;
+        const skillCount = allItems.filter((i) => i.type === 'skill' && i.category !== 'Prompts').length;
         const workflowCount = allItems.filter((i) => i.type === 'workflow').length;
         const repoCount = allItems.filter((i) => i.type === 'github repo').length;
+        const promptCount = allItems.filter((i) => i.category === 'Prompts').length;
 
         setStats({
           total: allItems.length,
@@ -62,6 +64,7 @@ export default function DashboardPage() {
           workflowCount,
           repoCount,
           collectionCount: collectionsRes.data?.length || 0,
+          promptCount,
         });
       } catch (err: any) {
         console.error('Error loading dashboard statistics:', err);
@@ -108,6 +111,7 @@ export default function DashboardPage() {
     { label: 'Total Index', value: stats.total, color: 'bg-white', icon: BookOpen },
     { label: 'Sites', value: stats.siteCount, color: 'bg-white', icon: Globe },
     { label: 'Skills', value: stats.skillCount, color: 'bg-white', icon: Code },
+    { label: 'Prompts', value: stats.promptCount, color: 'bg-white', icon: Terminal },
     { label: 'Workflows', value: stats.workflowCount, color: 'bg-white', icon: Repeat },
     { label: 'GitHub Repos', value: stats.repoCount, color: 'bg-white', icon: GitFork },
     { label: 'Collections', value: stats.collectionCount, color: 'bg-white', icon: Layers },
@@ -142,7 +146,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Grid of Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4">
         {statCards.map((stat) => {
           const Icon = stat.icon;
           return (
