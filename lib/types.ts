@@ -1,4 +1,5 @@
-import { ItemType, Category, Relationship } from '../config/taxonomy';
+export type { ItemType, Category, Relationship } from '../config/taxonomy.ts';
+import type { ItemType, Category, Relationship } from '../config/taxonomy.ts';
 
 export interface Item {
   id: string;

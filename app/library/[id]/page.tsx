@@ -6,21 +6,8 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
+import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath } from '@/lib/tree-layout';
 import { Loader2, ArrowLeft, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
-
-interface TreeNode {
-  id: string;
-  title: string;
-  summary: string;
-  category: string;
-  type: string;
-  body?: any;
-}
-
-interface TreeLink {
-  from_item_id: string;
-  to_item_id: string;
-}
 
 export default function ItemDetailPage() {
   const params = useParams();
@@ -38,9 +25,12 @@ export default function ItemDetailPage() {
   const [treeNodes, setTreeNodes] = useState<TreeNode[]>([]);
   const [treeLinks, setTreeLinks] = useState<TreeLink[]>([]);
   const [loadingTree, setLoadingTree] = useState(false);
+  const [activeNode, setActiveNode] = useState<TreeNode | null>(null);
 
   const fetchPromptTree = async (rootId: string) => {
     setLoadingTree(true);
+    setTreeNodes([]);
+    setTreeLinks([]);
     try {
       // 1. Fetch links connected to root
       const { data: linksData, error: linksErr } = await supabase
@@ -198,6 +188,49 @@ export default function ItemDetailPage() {
     loadItemData();
   }, [itemId]);
 
+  // Dynamic line path positioning calculations for prompt nodal tree
+  useEffect(() => {
+    if (treeNodes.length === 0 || treeLinks.length === 0 || !item) return;
+
+    const updateLines = () => {
+      const rootEl = document.getElementById(`node-${item.id}`);
+      const containerEl = document.getElementById('prompt-tree-container');
+      if (!rootEl || !containerEl) return;
+
+      const rootRect = rootEl.getBoundingClientRect();
+      const containerRect = containerEl.getBoundingClientRect();
+
+      // Center-right of Root Node relative to container
+      const x1 = rootRect.right - containerRect.left;
+      const y1 = rootRect.top + rootRect.height / 2 - containerRect.top;
+
+      const childLinks = treeLinks.filter((l) => l.from_item_id === item.id);
+      const childNodes = treeNodes.filter((n) => childLinks.some((l) => l.to_item_id === n.id));
+
+      childNodes.forEach((child) => {
+        const childEl = document.getElementById(`node-${child.id}`);
+        const childPath = document.getElementById(`link-${item.id}-${child.id}`);
+        if (!childEl || !childPath) return;
+
+        const childRect = childEl.getBoundingClientRect();
+        // Center-left of Child Node relative to container
+        const x2 = childRect.left - containerRect.left;
+        const y2 = childRect.top + childRect.height / 2 - containerRect.top;
+
+        // Draw cubic bezier curve
+        const pathData = calculateBezierPath(x1, y1, x2, y2);
+        childPath.setAttribute('d', pathData);
+      });
+    };
+
+    const reqId = requestAnimationFrame(updateLines);
+    window.addEventListener('resize', updateLines);
+    return () => {
+      cancelAnimationFrame(reqId);
+      window.removeEventListener('resize', updateLines);
+    };
+  }, [treeNodes, treeLinks, item]);
+
   const handleDelete = async () => {
     if (!confirm('Are you sure you want to delete this item? This action is permanent.')) return;
 
@@ -330,6 +363,16 @@ export default function ItemDetailPage() {
   }
 
   const TypeIcon = item.type === 'site' ? Globe : item.type === 'skill' ? Code : item.type === 'workflow' ? Repeat : GitFork;
+
+  const { rootNode, childNodes } = partitionTreeNodes(item.id, treeNodes, treeLinks);
+  const effectiveRootNode = rootNode || {
+    id: item.id,
+    title: item.title,
+    summary: item.summary || '',
+    category: item.category,
+    type: item.type,
+    body: content?.body,
+  };
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto w-full">
@@ -711,6 +754,80 @@ export default function ItemDetailPage() {
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Prompt Building Blocks (Jutsu Tree) Visualizer */}
+          {item.category === 'Prompts' && (
+            <div
+              id="prompt-tree-container"
+              className="relative w-full border-4 border-comic-ink bg-white p-6 md:p-8 overflow-hidden min-h-[500px] shadow-[8px_8px_0px_var(--comic-ink)] select-none animate-manga-slam"
+            >
+              <div className="absolute inset-0 manga-screentone opacity-5 pointer-events-none" />
+              <h3 className="font-header text-2xl md:text-3xl mb-6 border-b-2 border-comic-ink pb-2 uppercase tracking-wide">
+                Prompt Building Blocks (Jutsu Tree)
+              </h3>
+
+              {/* SVG Links Canvas */}
+              <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
+                {childNodes.map((child) => (
+                  <path
+                    key={child.id}
+                    id={`link-${item.id}-${child.id}`}
+                    stroke="var(--comic-ink)"
+                    strokeWidth="3"
+                    strokeDasharray="6,6"
+                    fill="none"
+                  />
+                ))}
+              </svg>
+
+              <div className="relative z-10 flex flex-col md:flex-row justify-center items-center gap-10 md:gap-14 min-h-[300px]">
+                {/* Root Node */}
+                {effectiveRootNode && (
+                  <div
+                    id={`node-${effectiveRootNode.id}`}
+                    className="manga-card bg-comic-bg border-3 border-comic-ink p-4 w-48 md:w-52 shadow-[4px_4px_0px_var(--comic-ink)] hover:-translate-y-1 transition-transform relative cursor-pointer"
+                    onClick={() => setActiveNode(effectiveRootNode)}
+                  >
+                    <span className="font-mono text-[8px] font-bold text-comic-red uppercase">ROOT OPERATION</span>
+                    <h4 className="font-title text-base uppercase mt-1 line-clamp-2">{effectiveRootNode.title}</h4>
+                  </div>
+                )}
+
+                {/* SVG Connecting Flow Arrow Indicator */}
+                {childNodes.length > 0 && (
+                  <div className="hidden md:block font-header text-4xl text-comic-ink select-none">➔</div>
+                )}
+
+                {/* Child Nodes Column */}
+                <div className="flex flex-col gap-6">
+                  {childNodes.length === 0 ? (
+                    <div className="border-2 border-dashed border-comic-ink/30 p-6 text-center">
+                      <span className="font-mono text-xs text-comic-ink/50 uppercase font-bold">
+                        No child blocks linked yet
+                      </span>
+                    </div>
+                  ) : (
+                    childNodes.map((child) => (
+                      <div
+                        key={child.id}
+                        id={`node-${child.id}`}
+                        className="manga-card bg-white border-3 border-comic-ink p-4 w-48 md:w-52 shadow-[4px_4px_0px_var(--comic-ink)] hover:-translate-y-1 transition-transform cursor-pointer"
+                        onClick={() => setActiveNode(child)}
+                      >
+                        <span className="font-mono text-[8px] font-bold text-comic-ink/50 uppercase">
+                          BUILDING BLOCK
+                        </span>
+                        <h4 className="font-title text-sm uppercase mt-1 line-clamp-2">{child.title}</h4>
+                        <div className="mt-2 flex justify-between items-center text-[10px] font-mono border-t border-dashed border-comic-ink/20 pt-2 text-comic-red font-bold">
+                          <span>UNLEASH JUTSU</span>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
