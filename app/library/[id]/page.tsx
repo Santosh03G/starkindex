@@ -8,6 +8,20 @@ import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
 import { Loader2, ArrowLeft, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
 
+interface TreeNode {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+  type: string;
+  body?: any;
+}
+
+interface TreeLink {
+  from_item_id: string;
+  to_item_id: string;
+}
+
 export default function ItemDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -19,6 +33,63 @@ export default function ItemDetailPage() {
   const [links, setLinks] = useState<(ItemLink & { linked_item: Item })[]>([]);
   const [copied, setCopied] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  // Tree building blocks states
+  const [treeNodes, setTreeNodes] = useState<TreeNode[]>([]);
+  const [treeLinks, setTreeLinks] = useState<TreeLink[]>([]);
+  const [loadingTree, setLoadingTree] = useState(false);
+
+  const fetchPromptTree = async (rootId: string) => {
+    setLoadingTree(true);
+    try {
+      // 1. Fetch links connected to root
+      const { data: linksData, error: linksErr } = await supabase
+        .from('item_links')
+        .select('from_item_id, to_item_id')
+        .or(`from_item_id.eq.${rootId},to_item_id.eq.${rootId}`);
+
+      if (linksErr) throw linksErr;
+
+      const links = (linksData || []) as TreeLink[];
+      setTreeLinks(links);
+
+      // 2. Fetch all nodes in links
+      const nodeIds = Array.from(
+        new Set([rootId, ...links.map((l) => l.from_item_id), ...links.map((l) => l.to_item_id)])
+      );
+
+      if (nodeIds.length > 0) {
+        const { data: nodesData, error: nodesErr } = await supabase
+          .from('items')
+          .select('id, title, summary, category, type')
+          .in('id', nodeIds);
+
+        if (nodesErr) throw nodesErr;
+
+        // Fetch body content for prompt sandboxes
+        const { data: contentData, error: contentErr } = await supabase
+          .from('item_content')
+          .select('item_id, body')
+          .in('item_id', nodeIds);
+
+        if (contentErr) throw contentErr;
+
+        const nodesWithBody = (nodesData || []).map((node) => {
+          const bodyObj = contentData?.find((c) => c.item_id === node.id);
+          return {
+            ...node,
+            body: bodyObj ? bodyObj.body : null,
+          };
+        });
+
+        setTreeNodes(nodesWithBody as TreeNode[]);
+      }
+    } catch (err) {
+      console.error('Error loading prompt tree:', err);
+    } finally {
+      setLoadingTree(false);
+    }
+  };
 
   // Link creation states
   const [allItems, setAllItems] = useState<Item[]>([]);
@@ -114,6 +185,9 @@ export default function ItemDetailPage() {
           })
         );
         setLinks(resolvedLinks.filter((l) => l.linked_item !== null));
+
+        // Load prompt tree hierarchy
+        await fetchPromptTree(itemId);
       } catch (err) {
         console.error('Error loading item details:', err);
       } finally {

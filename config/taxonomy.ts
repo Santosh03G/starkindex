@@ -8,7 +8,8 @@ export const CATEGORIES = [
   'Quantum & Research',
   'Design',
   'Productivity',
-  'Writing'
+  'Writing',
+  'Prompts'
 ] as const;
 export type Category = typeof CATEGORIES[number];
 
