@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
-import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath } from '@/lib/tree-layout';
+import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath, extractPromptVariables, compilePromptTemplate } from '@/lib/tree-layout';
 import { Loader2, ArrowLeft, ArrowRight, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
 
 export default function ItemDetailPage() {
@@ -26,6 +26,33 @@ export default function ItemDetailPage() {
   const [treeLinks, setTreeLinks] = useState<TreeLink[]>([]);
   const [loadingTree, setLoadingTree] = useState(false);
   const [activeNode, setActiveNode] = useState<TreeNode | null>(null);
+
+  // Speech-Bubble Sandbox Dialog states
+  const [variables, setVariables] = useState<Record<string, string>>({});
+  const [compiledPrompt, setCompiledPrompt] = useState('');
+
+  useEffect(() => {
+    if (!activeNode?.body) {
+      setVariables({});
+      setCompiledPrompt('');
+      return;
+    }
+    const promptText = (activeNode.body as any).instructions || '';
+    const foundVars = extractPromptVariables(promptText);
+    const initVars: Record<string, string> = {};
+    foundVars.forEach((v) => {
+      initVars[v] = '';
+    });
+    setVariables(initVars);
+    setCompiledPrompt(promptText);
+  }, [activeNode]);
+
+  const handleCompile = () => {
+    const promptText = (activeNode?.body as any)?.instructions || '';
+    setCompiledPrompt(compilePromptTemplate(promptText, variables));
+  };
+
+
 
   const fetchPromptTree = async (rootId: string) => {
     setLoadingTree(true);
@@ -875,7 +902,7 @@ export default function ItemDetailPage() {
               </div>
             )}
           </div>
- 
+
           {/* Add a relationship form */}
           {isAdmin && allItems.length > 0 && (
             <div className="manga-card p-5 bg-white flex flex-col gap-4">
@@ -897,7 +924,7 @@ export default function ItemDetailPage() {
                     ))}
                   </select>
                 </div>
- 
+
                 <div className="flex flex-col gap-1">
                   <label className="font-mono text-[9px] font-bold uppercase">Target Item</label>
                   <select
@@ -917,7 +944,7 @@ export default function ItemDetailPage() {
                       ))}
                   </select>
                 </div>
- 
+
                 <button
                   type="submit"
                   disabled={linkLoading || !linkTargetId}
@@ -930,6 +957,77 @@ export default function ItemDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Manga Speech-Bubble Sandbox Overlay */}
+      {activeNode && (
+        <div className="fixed inset-0 bg-comic-bg/60 z-50 flex items-center justify-center p-4">
+          <div className="manga-card bg-white border-4 border-comic-ink p-6 max-w-xl w-full shadow-[8px_8px_0px_var(--comic-ink)] relative animate-manga-slam">
+            <div className="absolute right-4 top-4 font-mono text-[9px] font-bold bg-comic-red text-white px-2 py-0.5 uppercase">
+              JUTSU SPEC
+            </div>
+            
+            <h3 className="font-header text-2xl uppercase text-comic-ink border-b-2 border-comic-ink pb-2 mb-4 pr-16">
+              {activeNode.title}
+            </h3>
+            
+            <p className="text-xs text-comic-ink/70 font-medium mb-4">
+              {activeNode.summary || 'No summary specifications registered.'}
+            </p>
+
+            {/* Variables fields */}
+            <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto pr-2 mb-4">
+              {Object.keys(variables).map((variableName) => (
+                <div key={variableName} className="flex flex-col gap-1">
+                  <label className="font-mono text-[10px] font-bold uppercase text-comic-ink/65">
+                    Variable: {variableName}
+                  </label>
+                  <input
+                    type="text"
+                    className="border-2 border-comic-ink px-2 py-1 font-mono text-xs outline-none bg-white focus:bg-comic-bg/30"
+                    value={variables[variableName]}
+                    onChange={(e) => setVariables({ ...variables, [variableName]: e.target.value })}
+                    placeholder={`Enter value for ${variableName}...`}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-2 mt-4">
+              <label className="font-mono text-[10px] font-bold uppercase text-comic-red">Compiled Jutsu Output</label>
+              <textarea
+                readOnly
+                className="border-2 border-comic-ink p-3 bg-comic-bg font-mono text-xs w-full h-32 outline-none resize-none"
+                value={compiledPrompt}
+              />
+            </div>
+
+            <div className="flex justify-between items-center mt-6 border-t border-dashed border-comic-ink/20 pt-4">
+              <button
+                onClick={() => setActiveNode(null)}
+                className="manga-chip text-xs font-mono font-bold uppercase cursor-pointer"
+              >
+                Close Block
+              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={handleCompile}
+                  className="manga-chip active text-xs font-mono font-bold uppercase cursor-pointer bg-comic-ink text-white"
+                >
+                  Compile Prompt
+                </button>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(compiledPrompt);
+                  }}
+                  className="manga-chip active text-xs font-mono font-bold uppercase cursor-pointer bg-comic-red text-white"
+                >
+                  Copy compiled code
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

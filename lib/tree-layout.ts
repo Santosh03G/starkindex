@@ -45,3 +45,38 @@ export function partitionTreeNodes(
   const childNodes = treeNodes.filter((n) => childLinks.some((l) => l.to_item_id === n.id));
   return { rootNode, childLinks, childNodes };
 }
+
+/**
+ * Extracts unique variable names from a prompt template using {{varName}} syntax.
+ */
+export function extractPromptVariables(promptText: string): string[] {
+  if (!promptText) return [];
+  const regex = /\{\{([^}]+)\}\}/g;
+  const foundVars: string[] = [];
+  let match;
+  while ((match = regex.exec(promptText)) !== null) {
+    const v = match[1].trim();
+    if (v && !foundVars.includes(v)) {
+      foundVars.push(v);
+    }
+  }
+  return foundVars;
+}
+
+/**
+ * Replaces {{varName}} placeholders in template with provided variable values.
+ */
+export function compilePromptTemplate(
+  promptText: string,
+  variables: Record<string, string>
+): string {
+  if (!promptText) return '';
+  let result = promptText;
+  Object.entries(variables).forEach(([key, val]) => {
+    const escaped = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const regex = new RegExp(`\\{\\{\\s*${escaped}\\s*\\}\\}`, 'g');
+    result = result.replace(regex, val);
+  });
+  return result;
+}
+
