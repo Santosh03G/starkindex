@@ -1,0 +1,166 @@
+{
+  "C:/Santosh/Development/StarkIndex/app/about/page.tsx": {
+    "mtime": 1787774474530.7559,
+    "hash": "58ad2103d908983c6a8de46081b21749"
+  },
+  "C:/Santosh/Development/StarkIndex/app/api/scrape/route.ts": {
+    "mtime": 1787766637408.8306,
+    "hash": "10fa0ebb693fded5441f9c887be52717"
+  },
+  "C:/Santosh/Development/StarkIndex/app/collections/[id]/page.tsx": {
+    "mtime": 1787774223818.0662,
+    "hash": "fcc803afa76529a3b6cdc11ec3963cac"
+  },
+  "C:/Santosh/Development/StarkIndex/app/collections/page.tsx": {
+    "mtime": 1787773937112.1472,
+    "hash": "6ba9a402bdae30f6a642bd1f0052dcea"
+  },
+  "C:/Santosh/Development/StarkIndex/app/dashboard/page.tsx": {
+    "mtime": 1787771996357.7156,
+    "hash": "a2977442ed43a2192863e63fbca1baa8"
+  },
+  "C:/Santosh/Development/StarkIndex/app/graph/page.tsx": {
+    "mtime": 1787773908396.6458,
+    "hash": "0ca95294d00da1a6c7ed51781807de37"
+  },
+  "C:/Santosh/Development/StarkIndex/app/import/page.tsx": {
+    "mtime": 1787852041931.256,
+    "hash": "5e6e48f850308be78bea9f04847a717d"
+  },
+  "C:/Santosh/Development/StarkIndex/app/layout.tsx": {
+    "mtime": 1787775493832.5654,
+    "hash": "085cef7f9151f78dce5fa5bb64c1801e"
+  },
+  "C:/Santosh/Development/StarkIndex/app/library/[id]/page.tsx": {
+    "mtime": 1787851997516.6929,
+    "hash": "b4c4beb7d4ebef366fd31222825181a1"
+  },
+  "C:/Santosh/Development/StarkIndex/app/library/page.tsx": {
+    "mtime": 1787851084939.4849,
+    "hash": "982412c27d8e5f9ff5658f8cedab7d2f"
+  },
+  "C:/Santosh/Development/StarkIndex/app/login/page.tsx": {
+    "mtime": 1787770009909.7124,
+    "hash": "2e8e2d6b3c80689ca2a138582c6f2354"
+  },
+  "C:/Santosh/Development/StarkIndex/app/page.tsx": {
+    "mtime": 1787766634374.0598,
+    "hash": "ce774ed9c243edcdbd0639edcc6ae838"
+  },
+  "C:/Santosh/Development/StarkIndex/app/settings/page.tsx": {
+    "mtime": 1787769633416.545,
+    "hash": "f21b26c864a41f7408bed134dbcd644a"
+  },
+  "C:/Santosh/Development/StarkIndex/components/ClientLayout.tsx": {
+    "mtime": 1787850686569.1702,
+    "hash": "aec5f0652246f154fcdec6086cd54920"
+  },
+  "C:/Santosh/Development/StarkIndex/components/CommandMenu.tsx": {
+    "mtime": 1787850677130.749,
+    "hash": "85af792b5802a7c51f9b3f2e02b787f1"
+  },
+  "C:/Santosh/Development/StarkIndex/components/GameLoader.tsx": {
+    "mtime": 1787769223553.7874,
+    "hash": "ab6d5cafb71acac6706b19ff011763ef"
+  },
+  "C:/Santosh/Development/StarkIndex/components/Navbar.tsx": {
+    "mtime": 1787772165376.0476,
+    "hash": "a2b3e7e0585c7877b9febc795e69977f"
+  },
+  "C:/Santosh/Development/StarkIndex/components/WarpLoader.tsx": {
+    "mtime": 1787769991667.738,
+    "hash": "c11a9565f00837deb8e0cd966c5853d6"
+  },
+  "C:/Santosh/Development/StarkIndex/config/taxonomy.ts": {
+    "mtime": 1787766584947.7075,
+    "hash": "511736283828a7aa3a93f67b9b25ec7e"
+  },
+  "C:/Santosh/Development/StarkIndex/eslint.config.mjs": {
+    "mtime": 1787766350468.8018,
+    "hash": "dfa1f5f6a7037bf39dc510f30b180002"
+  },
+  "C:/Santosh/Development/StarkIndex/lib/supabase.ts": {
+    "mtime": 1787767172520.4937,
+    "hash": "63e2a1c0a5b38d4a6528e3775af5e81a"
+  },
+  "C:/Santosh/Development/StarkIndex/lib/types.ts": {
+    "mtime": 1787766587385.7273,
+    "hash": "83f9781544abb0131cbdd708070d0279"
+  },
+  "C:/Santosh/Development/StarkIndex/next.config.ts": {
+    "mtime": 1787766350691.198,
+    "hash": "9b77af189a21a7a64e4bd7a426f64176"
+  },
+  "C:/Santosh/Development/StarkIndex/postcss.config.mjs": {
+    "mtime": 1787766350527.8574,
+    "hash": "239f3ebf717465dc636818a1a619398d"
+  },
+  "C:/Santosh/Development/StarkIndex/supabase/migrations/20260826000000_init.sql": {
+    "mtime": 1787766589714.8972,
+    "hash": "b6f9934b1aceeb88d0d3a3e455fdf126"
+  },
+  "C:/Santosh/Development/StarkIndex/AGENTS.md": {
+    "mtime": 1787766565091.14,
+    "hash": "01e8142356e15c3404e0d84c48187cd0"
+  },
+  "C:/Santosh/Development/StarkIndex/CLAUDE.md": {
+    "mtime": 1787766565091.667,
+    "hash": "5c27369b226fcf2be8a6cfe52224e767"
+  },
+  "C:/Santosh/Development/StarkIndex/README.md": {
+    "mtime": 1787775027759.011,
+    "hash": "c2f47d6e0428b332423f8495953ada50"
+  },
+  "C:/Santosh/Development/StarkIndex/docs/superpowers/plans/2026-08-27-immersive-features.md": {
+    "mtime": 1787837837306.6343,
+    "hash": "0041864502259553b9d5dbcf0f42fad9"
+  },
+  "C:/Santosh/Development/StarkIndex/docs/superpowers/specs/2026-08-26-starkindex-design.md": {
+    "mtime": 1787766321190.6748,
+    "hash": "b1dbc9ed0893de3152c714fe3b0c5731"
+  },
+  "C:/Santosh/Development/StarkIndex/docs/superpowers/specs/2026-08-27-admin-auth-design.md": {
+    "mtime": 1787769573306.1755,
+    "hash": "95197971b94c4086bd3bd093da614ae9"
+  },
+  "C:/Santosh/Development/StarkIndex/docs/superpowers/specs/2026-08-27-immersive-features-design.md": {
+    "mtime": 1787837796535.663,
+    "hash": "3688b73131deb8c79544638869a4a1a9"
+  },
+  "C:/Santosh/Development/StarkIndex/linkvault-master-prompt.md": {
+    "mtime": 1787765714798.6682,
+    "hash": "0a0492e736078cd740493228d973de7d"
+  },
+  "C:/Santosh/Development/StarkIndex/public/favicon.png": {
+    "mtime": 1787775409673.0974,
+    "hash": "804826d71b0d6d7246c51fc5634df8dc"
+  },
+  "C:/Santosh/Development/StarkIndex/public/file.svg": {
+    "mtime": 1787766350543.0862,
+    "hash": "d09f95206c3fa0bb9bd9fefabfd0ea71"
+  },
+  "C:/Santosh/Development/StarkIndex/public/globe.svg": {
+    "mtime": 1787766350565.3894,
+    "hash": "2aaafa6a49b6563925fe440891e32717"
+  },
+  "C:/Santosh/Development/StarkIndex/public/next.svg": {
+    "mtime": 1787766350591.9673,
+    "hash": "8e061864f388b47f33a1c3780831193e"
+  },
+  "C:/Santosh/Development/StarkIndex/public/og-image.png": {
+    "mtime": 1787775409673.0974,
+    "hash": "804826d71b0d6d7246c51fc5634df8dc"
+  },
+  "C:/Santosh/Development/StarkIndex/public/profile.jpg": {
+    "mtime": 1787771168403.7546,
+    "hash": "a06bf1602b67f6cc39aecca88ef4941f"
+  },
+  "C:/Santosh/Development/StarkIndex/public/vercel.svg": {
+    "mtime": 1787766350614.1301,
+    "hash": "c0af2f507b369b085b35ef4bbe3bcf1e"
+  },
+  "C:/Santosh/Development/StarkIndex/public/window.svg": {
+    "mtime": 1787766350639.5413,
+    "hash": "a2760511c65806022ad20adf74370ff3"
+  }
+}
