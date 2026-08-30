@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Item, ItemContent, ItemLink } from '@/lib/types';
 import { RELATIONSHIPS, Relationship } from '@/config/taxonomy';
-import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath, extractPromptVariables, compilePromptTemplate } from '@/lib/tree-layout';
+import { TreeNode, TreeLink, partitionTreeNodes, calculateBezierPath, extractPromptVariables, compilePromptTemplate, createChildPromptNode } from '@/lib/tree-layout';
 import { Loader2, ArrowLeft, ArrowRight, Trash2, Globe, Code, Repeat, GitFork, Link as LinkIcon, Copy, Check, Plus, ExternalLink, Library, Sparkles, Download } from 'lucide-react';
 
 export default function ItemDetailPage() {
@@ -65,49 +65,14 @@ export default function ItemDetailPage() {
 
     try {
       setCreatingChild(true);
-      // 1. Insert new prompt item
-      const { data: itemData, error: itemErr } = await supabase
-        .from('items')
-        .insert({
-          title: newTitle,
-          type: 'skill',
-          category: 'Prompts',
-          summary: newSummary || null,
-        })
-        .select('id')
-        .single();
+      await createChildPromptNode(supabase, {
+        parentId: item.id,
+        title: newTitle,
+        summary: newSummary,
+        promptText: newPromptText,
+      });
 
-      if (itemErr) throw itemErr;
-
-      // 2. Insert content body
-      const { error: contentErr } = await supabase
-        .from('item_content')
-        .insert({
-          item_id: itemData.id,
-          body: {
-            instructions: newPromptText,
-            model_target: 'Universal',
-          },
-        });
-
-      if (contentErr) {
-        // rollback item
-        await supabase.from('items').delete().eq('id', itemData.id);
-        throw contentErr;
-      }
-
-      // 3. Establish relationship link in item_links
-      const { error: linkErr } = await supabase
-        .from('item_links')
-        .insert({
-          from_item_id: item.id,
-          to_item_id: itemData.id,
-          relationship: 'uses',
-        });
-
-      if (linkErr) throw linkErr;
-
-      // 4. Reset state and refresh visualizer tree
+      // Reset state and refresh visualizer tree
       setNewTitle('');
       setNewSummary('');
       setNewPromptText('');
@@ -119,6 +84,7 @@ export default function ItemDetailPage() {
       setCreatingChild(false);
     }
   };
+
 
 
 
